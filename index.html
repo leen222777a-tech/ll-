@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الفرز الطبي السريع | Fast EMR Triage</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        
+        /* نمط النقوش الخلفية باللون التركواز والأخضر الناعم */
+        .pattern-bg {
+            background-color: #f0fdfa;
+            background-image: radial-gradient(#0d9488 0.75px, transparent 0.75px), radial-gradient(#0d9488 0.75px, #f0fdfa 0.75px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            opacity: 0.95;
+        }
+    </style>
+</head>
+<body class="pattern-bg text-slate-800 font-sans min-h-screen relative overflow-x-hidden">
+
+    <!-- طبقة تدرج أخضر وتركواز شفافة فوق النقوش -->
+    <div class="fixed inset-0 bg-gradient-to-br from-emerald-50/80 via-teal-50/70 to-cyan-100/80 pointer-events-none z-0"></div>
+
+    <!-- إضاءات دائرية خلفية بالتركواز والأخضر -->
+    <div class="fixed top-[-80px] right-[-80px] w-96 h-96 bg-teal-300/30 rounded-full blur-3xl pointer-events-none z-0"></div>
+    <div class="fixed bottom-[-80px] left-[-80px] w-96 h-96 bg-emerald-300/30 rounded-full blur-3xl pointer-events-none z-0"></div>
+
+    <header class="bg-emerald-950/90 backdrop-blur-md text-white shadow-md relative z-10 border-b border-teal-500/20">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3 space-x-reverse">
+                <span class="text-2xl">⚡</span>
+                <h1 class="text-xl font-bold tracking-wide">نظام الفرز السريع (Fast-EMR)</h1>
+            </div>
+            <span class="bg-teal-900/80 text-xs text-teal-200 px-3 py-1 rounded-full border border-teal-500/30">نسخة تجريبية v1.0</span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
+        
+        <section class="lg:col-span-5 bg-white/85 backdrop-blur-md p-6 rounded-2xl shadow-xl shadow-emerald-950/5 border border-white">
+            <h2 class="text-lg font-bold text-emerald-950 border-b border-teal-100 pb-3 mb-6 flex items-center gap-2">
+                <span>📋</span> تسجـيل وفحـص مريض جديد
+            </h2>
+
+            <form id="triageForm" onsubmit="addPatient(event)" class="space-y-5">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">اسم المريض</label>
+                        <input type="text" id="patientName" required placeholder="أحمد محمد" class="w-full px-3 py-2 border border-teal-200/70 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none text-sm bg-white/90">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">العمر / الجنس</label>
+                        <div class="flex gap-2">
+                            <input type="number" id="patientAge" required placeholder="35" class="w-1/2 px-3 py-2 border border-teal-200/70 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none text-sm bg-white/90">
+                            <select id="patientGender" class="w-1/2 px-2 py-2 border border-teal-200/70 rounded-lg text-sm bg-white/90">
+                                <option value="ذكر">ذكر</option>
+                                <option value="أنثى">أنثى</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-teal-50/60 p-4 rounded-xl border border-teal-200/50 space-y-3">
+                    <h3 class="text-xs font-bold text-emerald-900 uppercase tracking-wider">العلامات الحيوية (Vitals)</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-500">ضغط الدم (BP)</label>
+                            <input type="text" id="bp" placeholder="120/80" class="w-full px-3 py-1.5 border border-teal-200/70 rounded-lg text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500">نبض القلب (BPM)</label>
+                            <input type="number" id="hr" placeholder="75" class="w-full px-3 py-1.5 border border-teal-200/70 rounded-lg text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500">حرارة الجسم (°C)</label>
+                            <input type="number" step="0.1" id="temp" placeholder="37.0" class="w-full px-3 py-1.5 border border-teal-200/70 rounded-lg text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500">أكسجين الدم (SpO2 %)</label>
+                            <input type="number" id="spo2" placeholder="98" class="w-full px-3 py-1.5 border border-teal-200/70 rounded-lg text-sm bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">مستوى الأولوية (Triage Level)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="priority" value="طوارئ" class="peer hidden" required>
+                            <div class="text-center p-2 rounded-lg border-2 border-red-200 peer-checked:border-red-600 peer-checked:bg-red-50 text-red-700 text-xs font-bold transition">
+                                🚨 طوارئ (حرج)
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="priority" value="عاجل" class="peer hidden" checked>
+                            <div class="text-center p-2 rounded-lg border-2 border-amber-300 peer-checked:border-amber-600 peer-checked:bg-amber-100/60 text-amber-800 text-xs font-bold transition">
+                                ⚠️ عاجل
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="priority" value="عادي" class="peer hidden">
+                            <div class="text-center p-2 rounded-lg border-2 border-teal-200 peer-checked:border-teal-600 peer-checked:bg-teal-50 text-teal-800 text-xs font-bold transition">
+                                ✅ مستقر
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">الشكوى الرئيسية (اختيار سريع)</label>
+                    <div class="flex flex-wrap gap-1.5" id="symptomsList">
+                        <button type="button" onclick="toggleSymptom(this, 'حمى')" class="symptom-btn border border-teal-200/80 text-xs px-2.5 py-1 rounded-full text-slate-600 hover:bg-teal-50 bg-white/80">+ حمى</button>
+                        <button type="button" onclick="toggleSymptom(this, 'ضيق تنفس')" class="symptom-btn border border-teal-200/80 text-xs px-2.5 py-1 rounded-full text-slate-600 hover:bg-teal-50 bg-white/80">+ ضيق تنفس</button>
+                        <button type="button" onclick="toggleSymptom(this, 'ألم صدر')" class="symptom-btn border border-teal-200/80 text-xs px-2.5 py-1 rounded-full text-slate-600 hover:bg-teal-50 bg-white/80">+ ألم صدر</button>
+                        <button type="button" onclick="toggleSymptom(this, 'صداع')" class="symptom-btn border border-teal-200/80 text-xs px-2.5 py-1 rounded-full text-slate-600 hover:bg-teal-50 bg-white/80">+ صداع</button>
+                        <button type="button" onclick="toggleSymptom(this, 'غثيان')" class="symptom-btn border border-teal-200/80 text-xs px-2.5 py-1 rounded-full text-slate-600 hover:bg-teal-50 bg-white/80">+ غثيان</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-900 hover:bg-emerald-950 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-900/20 transition duration-200">
+                    تسجيل وإرسال لطبيب الفحص 🚀
+                </button>
+            </form>
+        </section>
+
+        <section class="lg:col-span-7 bg-white/85 backdrop-blur-md p-6 rounded-2xl shadow-xl shadow-emerald-950/5 border border-white flex flex-col">
+            <div class="flex justify-between items-center border-b border-teal-100 pb-3 mb-4">
+                <h2 class="text-lg font-bold text-emerald-950 flex items-center gap-2">
+                    <span>👥</span> قائمة الانتظار الحالية (<span id="patientCount">0</span>)
+                </h2>
+                <span class="text-xs text-slate-400">تحديث تلقائي</span>
+            </div>
+
+            <div id="queueContainer" class="space-y-3 flex-1 overflow-y-auto max-h-[550px] pr-1">
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let selectedSymptoms = [];
+        let patients = [
+            { id: 101, name: "محمود حسن", age: 45, gender: "ذكر", bp: "140/90", hr: 88, temp: 38.2, spo2: 96, priority: "عاجل", symptoms: ["حمى", "صداع"], time: "10:15 ص" },
+            { id: 102, name: "سارة خالد", age: 28, gender: "أنثى", bp: "115/75", hr: 72, temp: 36.8, spo2: 99, priority: "عادي", symptoms: ["غثيان"], time: "10:20 ص" }
+        ];
+
+        function toggleSymptom(btn, symptom) {
+            if (selectedSymptoms.includes(symptom)) {
+                selectedSymptoms = selectedSymptoms.filter(s => s !== symptom);
+                btn.classList.remove('bg-teal-100', 'text-teal-950', 'border-teal-400');
+            } else {
+                selectedSymptoms.push(symptom);
+                btn.classList.add('bg-teal-100', 'text-teal-950', 'border-teal-400');
+            }
+        }
+
+        function renderQueue() {
+            const container = document.getElementById('queueContainer');
+            const countElem = document.getElementById('patientCount');
+            countElem.innerText = patients.length;
+
+            if (patients.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-slate-400">لا يوجد مرضى في الانتظار حالياً.</div>`;
+                return;
+            }
+
+            container.innerHTML = patients.map(p => {
+                let badgeClass = p.priority === 'طوارئ' ? 'bg-red-100 text-red-800 border-red-300' :
+                                 p.priority === 'عاجل' ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-teal-100 text-teal-800 border-teal-300';
+
+                return `
+                    <div class="p-4 rounded-xl border border-teal-100 hover:border-teal-300 bg-white/95 transition shadow-sm flex justify-between items-start">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-800 text-base">${p.name}</span>
+                                <span class="text-xs text-slate-400">(${p.age} سنة / ${p.gender})</span>
+                                <span class="text-xs px-2.5 py-0.5 rounded-full border ${badgeClass} font-semibold">${p.priority}</span>
+                            </div>
+                            <div class="text-xs text-slate-500 space-x-3 space-x-reverse pt-1">
+                                <span>ضغط: <strong>${p.bp || '-'}</strong></span>
+                                <span>نبض: <strong>${p.hr || '-'}</strong></span>
+                                <span>حرارة: <strong>${p.temp || '-'}°C</strong></span>
+                                <span>أكسجين: <strong>${p.spo2 || '-'}%</strong></span>
+                            </div>
+                            <div class="flex gap-1 pt-1">
+                                ${p.symptoms.map(s => `<span class="bg-teal-50 text-teal-900 text-[10px] px-2 py-0.5 rounded border border-teal-100">${s}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end gap-2">
+                            <span class="text-[11px] text-slate-400">${p.time}</span>
+                            <button onclick="dismissPatient(${p.id})" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-900 font-semibold px-3 py-1.5 rounded-lg border border-teal-200 transition shadow-sm">
+                                بدء الفحص الطبي 🩺
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addPatient(e) {
+            e.preventDefault();
+            const name = document.getElementById('patientName').value;
+            const age = document.getElementById('patientAge').value;
+            const gender = document.getElementById('patientGender').value;
+            const bp = document.getElementById('bp').value;
+            const hr = document.getElementById('hr').value;
+            const temp = document.getElementById('temp').value;
+            const spo2 = document.getElementById('spo2').value;
+            const priority = document.querySelector('input[name="priority"]:checked').value;
+
+            const newPatient = {
+                id: Date.now(),
+                name, age, gender, bp, hr, temp, spo2, priority,
+                symptoms: [...selectedSymptoms],
+                time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            patients.unshift(newPatient);
+            renderQueue();
+
+            // Reset Form
+            document.getElementById('triageForm').reset();
+            selectedSymptoms = [];
+            document.querySelectorAll('.symptom-btn').forEach(btn => {
+                btn.classList.remove('bg-teal-100', 'text-teal-950', 'border-teal-400');
+            });
+        }
+
+        function dismissPatient(id) {
+            patients = patients.filter(p => p.id !== id);
+            renderQueue();
+        }
+
+        // Initial Render
+        renderQueue();
+    </script>
+</body>
+</html>
